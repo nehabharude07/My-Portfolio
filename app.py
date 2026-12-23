@@ -229,51 +229,29 @@ def login():
     return render_template('login.html')
 
 
+
+
 @app.route('/contact', methods=['GET', 'POST'])
 @limiter.limit("5 per minute")
 def contact():
 
     if request.method == 'POST':
 
-        name = request.form['name']
-        email = request.form['email']
-        message = request.form['message']
+        name = request.form.get('name', '').strip()
+        email = request.form.get('email', '').strip()
+        message = request.form.get('message', '').strip()
 
-        os.makedirs(
-            'data',
-            exist_ok=True
-        )
-
-        with open(
-            'data/contacts.csv',
-            'a',
-            newline='',
-            encoding='utf-8'
-        ) as f:
-
-            writer = csv.writer(f)
-
-            writer.writerow([
-                name,
-                email,
-                message,
-                datetime.now()
-            ])
-
-        mail_ok = False
+        # Check empty fields
+        if not name or not email or not message:
+            flash("Please fill all fields.", "error")
+            return redirect(url_for('contact'))
 
         try:
+            # Check email configuration
+            if not app.config['MAIL_USERNAME'] or not app.config['MAIL_PASSWORD']:
+                raise RuntimeError("Email credentials are missing.")
 
-            if (
-                not app.config['MAIL_USERNAME']
-                or not app.config['MAIL_PASSWORD']
-                or 'your-' in app.config['MAIL_USERNAME']
-                or 'your-' in app.config['MAIL_PASSWORD']
-            ):
-                raise RuntimeError(
-                    "MAIL_USERNAME / MAIL_PASSWORD .env me set nahi hai"
-                )
-
+            # Create email
             msg = Message(
                 subject=f"Portfolio Contact: {name}",
                 sender=("Portfolio Contact", app.config['MAIL_USERNAME']),
@@ -283,37 +261,26 @@ def contact():
 
             msg.body = f"""
 Name: {name}
-
 Email: {email}
 
 Message:
 {message}
 """
 
+            # Send email
             mail.send(msg)
-            mail_ok = True
+
+            flash("Message sent successfully!", "success")
 
         except Exception as e:
-            # Terminal me poora error dikhega
-            app.logger.exception("MAIL ERROR: %s", e)
+            app.logger.exception("CONTACT EMAIL ERROR: %s", e)
+            flash("Message could not be sent. Please try again.", "error")
 
-        if mail_ok:
-            flash(
-                "Message sent successfully!",
-                "success"
-            )
-        else:
-            flash(
-                "Message Can't Sent"
-            )
+        return redirect(url_for('contact'))
 
-        return redirect(
-            url_for('contact')
-        )
+    return render_template('contact.html')
 
-    return render_template(
-        'contact.html'
-    )
+
 
 
 @app.route('/download-resume')
