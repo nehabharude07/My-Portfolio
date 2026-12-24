@@ -104,33 +104,45 @@ IMAGES_DIR = os.path.join(
 
 def find_resume():
     """
-    Resume PDF dhundta hai. Pehle known naam, phir project folder / static
-    folder ki koi bhi .pdf (naam alag ho ya (1) lag gaya ho tab bhi chalega).
+    Resume PDF ko project ke supported folders mein search karta hai.
     """
     base = os.path.dirname(os.path.abspath(__file__))
-    folders = [base, os.path.join(base, 'static')]
-    known = ['Neha_Bharule.pdf', 'Neha_B- Expert AIML Engineer.pdf']
 
+    folders = [
+        base,
+        os.path.join(base, 'static'),
+        os.path.join(base, 'public', 'static'),
+    ]
+
+    known = [
+        'Neha_Bharule.pdf',
+        'Neha_B- Expert AIML Engineer.pdf'
+    ]
+
+    # First search known filenames
     for folder in folders:
         for name in known:
             path = os.path.join(folder, name)
+
             if os.path.isfile(path):
                 return path
 
+    # Then search any PDF file
     for folder in folders:
         if not os.path.isdir(folder):
             continue
+
         pdfs = sorted(
-            f for f in os.listdir(folder) if f.lower().endswith('.pdf')
+            f for f in os.listdir(folder)
+            if f.lower().endswith('.pdf')
         )
+
         if pdfs:
             return os.path.join(folder, pdfs[0])
 
-    print("Resume search folder:", base)
-    print("Files there:", os.listdir(base))
-    abort(404, description=(
-        "Resume PDF nahi mili. PDF ko is folder me rakho: " + base
-    ))
+    app.logger.error("Resume not found. Searched folders: %s", folders)
+    abort(404, description="Resume PDF not found.")
+
 
 # =========================
 # PROJECT DATA

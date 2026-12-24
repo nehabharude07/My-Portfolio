@@ -1,6 +1,13 @@
-myenv/
-venv/
+# Private user data
+data/
+
+# Environment variables
 .env
-env.txt
+.env.*
+!.env.example
+
+# Python
+venv/
+myenv/
 __pycache__/
 *.pyc
